@@ -1,13 +1,13 @@
-import random
-import re
 import json
 import os
+import random
+import re
 import sys
 from threading import Thread
 
-import torch
 import numpy as np
 import streamlit as st
+import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, TextIteratorStreamer
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
@@ -103,20 +103,47 @@ LANG_TEXTS = {
     }
 }
 
+
 def get_text(key):
     lang = st.session_state.get('lang', 'en')
     return LANG_TEXTS.get(lang, {}).get(key, LANG_TEXTS['zh'].get(key, key))
 
+
 # 工具定义
 TOOLS = [
-    {"type": "function", "function": {"name": "calculate_math", "description": "计算数学表达式", "parameters": {"type": "object", "properties": {"expression": {"type": "string", "description": "数学表达式"}}, "required": ["expression"]}}},
-    {"type": "function", "function": {"name": "get_current_time", "description": "获取当前时间", "parameters": {"type": "object", "properties": {"timezone": {"type": "string", "default": "Asia/Shanghai"}}, "required": []}}},
-    {"type": "function", "function": {"name": "random_number", "description": "生成随机数", "parameters": {"type": "object", "properties": {"min": {"type": "integer"}, "max": {"type": "integer"}}, "required": ["min", "max"]}}},
-    {"type": "function", "function": {"name": "text_length", "description": "计算文本长度", "parameters": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}}},
-    {"type": "function", "function": {"name": "unit_converter", "description": "单位转换", "parameters": {"type": "object", "properties": {"value": {"type": "number"}, "from_unit": {"type": "string"}, "to_unit": {"type": "string"}}, "required": ["value", "from_unit", "to_unit"]}}},
-    {"type": "function", "function": {"name": "get_current_weather", "description": "获取天气", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}},
-    {"type": "function", "function": {"name": "get_exchange_rate", "description": "获取汇率", "parameters": {"type": "object", "properties": {"from_currency": {"type": "string"}, "to_currency": {"type": "string"}}, "required": ["from_currency", "to_currency"]}}},
-    {"type": "function", "function": {"name": "translate_text", "description": "翻译文本", "parameters": {"type": "object", "properties": {"text": {"type": "string"}, "target_lang": {"type": "string"}}, "required": ["text", "target_lang"]}}},
+    {"type": "function", "function": {"name": "calculate_math", "description": "计算数学表达式",
+                                      "parameters": {"type": "object", "properties": {
+                                          "expression": {"type": "string", "description": "数学表达式"}},
+                                                     "required": ["expression"]}}},
+    {"type": "function", "function": {"name": "get_current_time", "description": "获取当前时间",
+                                      "parameters": {"type": "object", "properties": {
+                                          "timezone": {"type": "string", "default": "Asia/Shanghai"}},
+                                                     "required": []}}},
+    {"type": "function", "function": {"name": "random_number", "description": "生成随机数",
+                                      "parameters": {"type": "object", "properties": {"min": {"type": "integer"},
+                                                                                      "max": {"type": "integer"}},
+                                                     "required": ["min", "max"]}}},
+    {"type": "function", "function": {"name": "text_length", "description": "计算文本长度",
+                                      "parameters": {"type": "object", "properties": {"text": {"type": "string"}},
+                                                     "required": ["text"]}}},
+    {"type": "function", "function": {"name": "unit_converter", "description": "单位转换",
+                                      "parameters": {"type": "object", "properties": {"value": {"type": "number"},
+                                                                                      "from_unit": {"type": "string"},
+                                                                                      "to_unit": {"type": "string"}},
+                                                     "required": ["value", "from_unit", "to_unit"]}}},
+    {"type": "function", "function": {"name": "get_current_weather", "description": "获取天气",
+                                      "parameters": {"type": "object", "properties": {"city": {"type": "string"}},
+                                                     "required": ["city"]}}},
+    {"type": "function", "function": {"name": "get_exchange_rate", "description": "获取汇率",
+                                      "parameters": {"type": "object",
+                                                     "properties": {"from_currency": {"type": "string"},
+                                                                    "to_currency": {"type": "string"}},
+                                                     "required": ["from_currency", "to_currency"]}}},
+    {"type": "function", "function": {"name": "translate_text", "description": "翻译文本",
+                                      "parameters": {"type": "object", "properties": {"text": {"type": "string"},
+                                                                                      "target_lang": {
+                                                                                          "type": "string"}},
+                                                     "required": ["text", "target_lang"]}}},
 ]
 
 TOOL_SHORT_NAMES = {
@@ -124,6 +151,7 @@ TOOL_SHORT_NAMES = {
     'text_length': '字数', 'unit_converter': '单位', 'get_current_weather': '天气',
     'get_exchange_rate': '汇率', 'translate_text': '翻译'
 }
+
 
 def execute_tool(tool_name, args):
     import datetime
@@ -161,10 +189,12 @@ def process_assistant_content(content, is_streaming=False):
                 return f'<div style="background: rgba(80, 110, 150, 0.20); border: 1px solid rgba(140, 170, 210, 0.30); padding: 10px 12px; border-radius: 12px; margin: 6px 0;"><div style="font-size:12px;opacity:.75;display:block;margin:0 0 6px 0;line-height:1;">ToolCalling</div><div><b>{name}</b>: {json.dumps(args, ensure_ascii=False)}</div></div>'
             except:
                 return match.group(0)
+
         content = re.sub(r'<tool_call>(.*?)</tool_call>', format_tool_call, content, flags=re.DOTALL)
-    
+
     # 流式生成且开启思考时，一开始就放到折叠里
-    if is_streaming and st.session_state.get('enable_thinking', False) and '</think>' not in content and '<think>' not in content:
+    if is_streaming and st.session_state.get('enable_thinking',
+                                             False) and '</think>' not in content and '<think>' not in content:
         m = re.search(r'(\n\n(?:我是|您好|你好)[^\n]*)', content)
         if m and m.start(1) > 5:
             i = m.start(1)
@@ -180,12 +210,14 @@ def process_assistant_content(content, is_streaming=False):
             if think_content.replace('\n', '').strip():  # 不是全换行
                 return f'<details open style="border-left: 2px solid #666; padding-left: 12px; margin: 8px 0;"><summary style="cursor: pointer; color: #888;">已思考</summary><div style="color: #aaa; font-size: 0.95em; margin-top: 8px; max-height: 100px; overflow-y: auto;">{think_content.strip()}</div></details>'
             return ''
+
         content = re.sub(r'(<think>)(.*?)(</think>)', format_think, content, flags=re.DOTALL)
 
     if '<think>' in content and '</think>' not in content:
         def format_think_in_progress(match):
             tc = match.group(1)
             return f'<details open style="border-left: 2px solid #666; padding-left: 12px; margin: 8px 0;"><summary style="cursor: pointer; color: #888;">思考中...</summary><div style="color: #aaa; font-size: 0.95em; margin-top: 8px; max-height: 100px; overflow-y: auto; display: flex; flex-direction: column-reverse;"><div style="margin-bottom: auto;">{tc.strip().replace(chr(10), "<br>")}</div></div></details>'
+
         content = re.sub(r'<think>(.*?)$', format_think_in_progress, content, flags=re.DOTALL)
 
     if '<think>' not in content and '</think>' in content:
@@ -194,6 +226,7 @@ def process_assistant_content(content, is_streaming=False):
             if think_content.replace('\n', '').strip():
                 return f'<details open style="border-left: 2px solid #666; padding-left: 12px; margin: 8px 0;"><summary style="cursor: pointer; color: #888;">已思考</summary><div style="color: #aaa; font-size: 0.95em; margin-top: 8px; max-height: 100px; overflow-y: auto;">{think_content.strip()}</div></details>'
             return ''
+
         content = re.sub(r'(.*?)</think>', format_think_no_start, content, flags=re.DOTALL)
 
     return content
@@ -235,6 +268,7 @@ def init_chat_messages():
 
     return st.session_state.messages
 
+
 def regenerate_answer(index):
     st.session_state.messages.pop()
     st.session_state.chat_messages.pop()
@@ -247,7 +281,9 @@ MODEL_PATHS = {}
 for d in sorted(os.listdir(script_dir), reverse=True):
     full_path = os.path.join(script_dir, d)
     if os.path.isdir(full_path) and not d.startswith('.') and not d.startswith('_'):
-        if any(f.endswith(('.bin', '.safetensors', '.pt')) or os.path.exists(os.path.join(full_path, 'model.safetensors.index.json')) for f in os.listdir(full_path) if os.path.isfile(os.path.join(full_path, f))):
+        if any(f.endswith(('.bin', '.safetensors', '.pt')) or os.path.exists(
+                os.path.join(full_path, 'model.safetensors.index.json')) for f in os.listdir(full_path) if
+               os.path.isfile(os.path.join(full_path, f))):
             MODEL_PATHS[d] = [d, d]
 if not MODEL_PATHS:
     MODEL_PATHS = {"No models found": ["", "No models"]}
@@ -255,7 +291,8 @@ if not MODEL_PATHS:
 # 模型选择
 selected_model = st.sidebar.selectbox('Model', list(MODEL_PATHS.keys()), index=0)
 model_path = MODEL_PATHS[selected_model][0]
-slogan = f"我是 {MODEL_PATHS[selected_model][1]}，有什么可以帮你的？" if st.session_state.get('lang', 'en') == 'zh' else f"I am {MODEL_PATHS[selected_model][1]}, how can I help you?"
+slogan = f"我是 {MODEL_PATHS[selected_model][1]}，有什么可以帮你的？" if st.session_state.get('lang',
+                                                                                            'en') == 'zh' else f"I am {MODEL_PATHS[selected_model][1]}, how can I help you?"
 
 st.sidebar.markdown('<hr style="margin: 12px 0 16px 0;">', unsafe_allow_html=True)
 
@@ -286,7 +323,8 @@ with st.sidebar.expander(get_text('tools')):
     for tool in TOOLS:
         name = tool['function']['name']
         short_name = TOOL_SHORT_NAMES.get(name, name)
-        checked = st.checkbox(short_name, key=f"tool_{name}", disabled=(selected_count >= 4 and not st.session_state.get(f"tool_{name}", False)))
+        checked = st.checkbox(short_name, key=f"tool_{name}",
+                              disabled=(selected_count >= 4 and not st.session_state.get(f"tool_{name}", False)))
         if checked and len(st.session_state.selected_tools) < 4:
             st.session_state.selected_tools.append(name)
 
@@ -353,8 +391,10 @@ def main():
         setup_seed(random_seed)
 
         tools = [t for t in TOOLS if t['function']['name'] in st.session_state.get('selected_tools', [])] or None
-        sys_prompt = [] if tools else [{"role": "system", "content": "你是MiniMind，一个乐于助人、知识渊博的AI助手。请用完整且友好的方式回答用户问题。"}]
-        st.session_state.chat_messages = sys_prompt + st.session_state.chat_messages[-(st.session_state.history_chat_num + 1):]
+        sys_prompt = [] if tools else [{"role": "system",
+                                        "content": "你是MiniMind，一个乐于助人、知识渊博的AI助手。请用完整且友好的方式回答用户问题。"}]
+        st.session_state.chat_messages = sys_prompt + st.session_state.chat_messages[
+            -(st.session_state.history_chat_num + 1):]
         template_kwargs = {"tokenize": False, "add_generation_prompt": True}
         if st.session_state.get('enable_thinking', False):
             template_kwargs["open_thinking"] = True
@@ -396,8 +436,10 @@ def main():
                 try:
                     tc = json.loads(tc_str.strip())
                     result = execute_tool(tc.get('name', ''), tc.get('arguments', {}))
-                    st.session_state.chat_messages.append({"role": "tool", "content": json.dumps(result, ensure_ascii=False)})
-                    tool_results.append(f'<div style="background: rgba(90, 130, 110, 0.20); border: 1px solid rgba(150, 200, 170, 0.30); padding: 10px 12px; border-radius: 12px; margin: 6px 0;"><div style="font-size:12px;opacity:.75;display:block;margin:0 0 6px 0;line-height:1;">ToolCalled</div><div><b>{tc.get("name", "")}</b>: {json.dumps(result, ensure_ascii=False)}</div></div>')
+                    st.session_state.chat_messages.append(
+                        {"role": "tool", "content": json.dumps(result, ensure_ascii=False)})
+                    tool_results.append(
+                        f'<div style="background: rgba(90, 130, 110, 0.20); border: 1px solid rgba(150, 200, 170, 0.30); padding: 10px 12px; border-radius: 12px; margin: 6px 0;"><div style="font-size:12px;opacity:.75;display:block;margin:0 0 6px 0;line-height:1;">ToolCalled</div><div><b>{tc.get("name", "")}</b>: {json.dumps(result, ensure_ascii=False)}</div></div>')
                 except:
                     pass
             full_answer += "\n" + "\n".join(tool_results) + "\n"
@@ -413,7 +455,8 @@ def main():
             answer = ""
             for new_text in streamer:
                 answer += new_text
-                placeholder.markdown(process_assistant_content(full_answer + answer, is_streaming=True), unsafe_allow_html=True)
+                placeholder.markdown(process_assistant_content(full_answer + answer, is_streaming=True),
+                                     unsafe_allow_html=True)
             full_answer += answer
         answer = full_answer
 

@@ -18,7 +18,7 @@ while True:
         temperature=0.8,
         max_tokens=2048,
         top_p=0.8,
-        extra_body={"chat_template_kwargs": {"open_thinking": True}, "reasoning_effort": "medium"} # 思考开关
+        extra_body={"chat_template_kwargs": {"open_thinking": True}, "reasoning_effort": "medium"}  # 思考开关
     )
     if not stream:
         if not response.choices or response.choices[0].message is None:

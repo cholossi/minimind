@@ -1,5 +1,5 @@
 import torch
-from torch import optim, nn
+from torch import nn
 
 
 # 定义Lora网络结构
@@ -64,7 +64,8 @@ def merge_lora(model, lora_path, save_path):
         if isinstance(module, nn.Linear) and '.lora.' not in name:
             state_dict[f'{name}.weight'] = module.weight.data.clone().cpu().float()
             if hasattr(module, 'lora'):
-                delta = (module.lora.B.weight.data.float() @ module.lora.A.weight.data.float()) * module.lora.scaling.float()
+                delta = (
+                                module.lora.B.weight.data.float() @ module.lora.A.weight.data.float()) * module.lora.scaling.float()
                 state_dict[f'{name}.weight'] += delta.cpu()
             state_dict[f'{name}.weight'] = state_dict[f'{name}.weight'].half()
     torch.save(state_dict, save_path)
